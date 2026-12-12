@@ -1,26 +1,37 @@
-const express = require('express')
-const dotenv = require('dotenv')
 
-const app = express()
-dotenv.config()
+const express = require('express');
+const dotenv = require('dotenv');
+const mongoose = require('mongoose');
 
-app.use(express.json())
+const useRoute = require('./routes/userRoute');
+const errorMiddleware = require('./middleware/errorMiddleware');
 
-app.get('/health', () => {
-    try{
-        console.log("health server started")
-    }catch(err){
-        console.log("health server failed")
-    }
-})
+dotenv.config();
 
-const PORT = 3000
+const app = express();
 
-app.listen(PORT, () => {
+app.use(express.json());
 
-    try{
-        console.log("server running on port 3000")
-    }catch(err){
-        console.log("server failed" + err.message)
-    }
-})
+app.use('/api/users', useRoute);
+
+app.get('/health', (req, res) => {
+    res.status(200).json({
+        message: "Health server started"
+    });
+});
+
+app.use(errorMiddleware);
+
+const PORT = 3000;
+
+mongoose.connect(process.env.MONGO_URI)
+    .then(() => {
+        console.log("MongoDB connected successfully");
+
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
+        });
+    })
+    .catch((err) => {
+        console.log("MongoDB connection failed: " + err.message);
+    });

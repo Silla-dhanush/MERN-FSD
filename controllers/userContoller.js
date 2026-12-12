@@ -1,120 +1,104 @@
-const User = require('../models/userSchema')
 
-const addUser = async (req, res) => {
+const {
+    addUserService,
+    getAllUserService,
+    getUserService,
+    updateUserService,
+    deleteUserService
+} = require('../services/userServices')
 
+const addUser = async (req, res, next) => {
     try {
-        const { name, email, password, age, role } = req.body
+        const user = await addUserService(req.body);
 
-        const users = User.create({
-            name,
-            email,
-            password,
-            age,
-            role
-        })
+        const result = user.toObject();
+        delete result.password;
 
-        return res.status(200).json({
-            message: "registration succesfully",
-            users
-        })
+        res.status(201).json({
+            message: "Registration successfully",
+            user: result
+        });
     } catch (error) {
-        return res.status(404).json({
-            message: "registration failed"
-        })
+        next(error);
     }
-}
+};
 
-const getAlluser = (req, res) => {
-
+const getAlluser = async (req, res, next) => {
     try {
+        const users = await getAllUserService();
 
-        const users = User.find()
-
-        return res.status(200).json({
-            message: "fetched all details",
+        res.status(200).json({
+            message: "Fetched all details",
             users
-        })
-    } catch (err) {
-
-        return res.status(404).json({
-            message: "failed to fetch"
-        })
+        });
+    } catch (error) {
+        next(error);
     }
-}
+};
 
-const getUser = (req, res) => {
-
+const getUser = async (req, res, next) => {
     try {
+        const user = await getUserService(req.params.id);
 
-        const { id } = req.params
-
-        const users = User.findOne(id)
-
-        return res.status(200).json({
-            message: "fetched all details",
-            users
-        })
-    } catch (err) {
-
-        return res.status(404).json({
-            message: "failed to fetch"
-        })
-    }
-}
-
-const updateUser = async (req, res) => {
-
-    try {
-        const { id } = req.params
-
-        const updatedUser = await User.findByIdAndUpdate(
-            id,
-            req.body,
-            {
-                new: true,
-                runValidators: true
-            }
-        ).select('-password');
-
-        if (!updatedUser) {
-            return res.status(404).json({
-                message: "User not found"
-            });
+        if (!user) {
+            const error = new Error("User not found");
+            error.statusCode = 404;
+            throw error;
         }
 
-        return res.status(200).json({
-            message: "updated successfully",
-            user : updateUser
-        })
+        res.status(200).json({
+            message: "Fetched user details",
+            user
+        });
     } catch (error) {
-
-        return res.status(500).json({
-            message : "updated declained"
-        })
+        next(error);
     }
-}
+};
 
-const deleteUser = async (req, res) => {
+const updateUser = async (req, res, next) => {
     try {
+        const user = await updateUserService(
+            req.params.id,
+            req.body
+        );
 
-        const userId = req.params.id;
-        const deletedUser = await User.findByIdAndDelete(userId);
-
-        if (!deletedUser) {
-            return res.status(404).json({
-                message: "User not found"
-            })
+        if (!user) {
+            const error = new Error("User not found");
+            error.statusCode = 404;
+            throw error;
         }
 
-        return res.status(200).json({
+        res.status(200).json({
+            message: "Updated successfully",
+            user
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const deleteUser = async (req, res, next) => {
+    try {
+        const user = await deleteUserService(req.params.id);
+
+        if (!user) {
+            const error = new Error("User not found");
+            error.statusCode = 404;
+            throw error;
+        }
+
+        res.status(200).json({
             message: "User deleted successfully"
-        })
-
+        });
     } catch (error) {
-        return res.status(500).json({
-            message: error.message
-        })
+        next(error);
     }
-}
+};
 
-module.exports = { addUser, getAlluser, getUser, updateUser, deleteUser }
+module.exports = {
+    addUser,
+    getAlluser,
+    getUser,
+    updateUser,
+    deleteUser
+};
